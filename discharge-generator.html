@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medical Discharge Summary Generator</title>
+<style>
+:root{
+  --ground:#F0F4FF;--text:#111827;--accent:#0D9488;--accent2:#2563EB;
+  --navy:#0F1F3D;--navy2:#1E3A5F;
+  --white:#fff;--border:#E2E8F0;--muted:#6B7280;--light:#F8FAFC;
+  --green:#059669;--red:#DC2626;--amber:#D97706;
+  --mono:ui-monospace,'Cascadia Code','Source Code Pro',Menlo,Monaco,'Courier New',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --r:8px;--r-lg:12px;--r-sm:4px;
+  --sh-sm:0 1px 3px rgba(0,0,0,.07);--sh:0 4px 12px rgba(0,0,0,.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--ground);color:var(--text);line-height:1.6;font-size:15px}
+
+/* ── HERO ── */
+#hero{min-height:100vh;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 24px;position:relative;overflow:hidden}
+#hero::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none}
+#hero::after{content:'';position:absolute;bottom:-140px;left:50%;transform:translateX(-50%);width:700px;height:350px;background:radial-gradient(ellipse,rgba(13,148,136,.18) 0%,transparent 70%);pointer-events:none}
+
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(13,148,136,.14);border:1px solid rgba(13,148,136,.35);color:#5EEAD4;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:6px 16px;border-radius:20px;margin-bottom:36px;position:relative;z-index:1}
+.hero-dot{width:6px;height:6px;border-radius:50%;background:#0D9488;animation:pdot 2s ease-in-out infinite}
+@keyframes pdot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.75)}}
+
+.hero-title{font-size:clamp(28px,4.5vw,58px);font-weight:300;color:var(--white);text-align:center;line-height:1.15;letter-spacing:-.025em;max-width:780px;margin-bottom:22px;position:relative;z-index:1}
+.hero-title strong{font-weight:700;color:#A5F3FC;display:block}
+.hero-sub{font-size:16px;color:rgba(255,255,255,.5);text-align:center;max-width:480px;line-height:1.8;margin-bottom:48px;position:relative;z-index:1}
+
+.hero-cta{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;padding:15px 36px;border-radius:var(--r);border:none;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s;box-shadow:0 4px 20px rgba(13,148,136,.35);position:relative;z-index:1;letter-spacing:-.01em}
+.hero-cta:hover{background:#0f766e;transform:translateY(-2px);box-shadow:0 8px 28px rgba(13,148,136,.48)}
+.hero-cta svg{width:18px;height:18px;flex-shrink:0}
+
+.hero-trust{display:flex;gap:28px;margin-top:60px;flex-wrap:wrap;justify-content:center;position:relative;z-index:1}
+.hero-trust-item{display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.38);font-size:12.5px}
+.trust-check{width:15px;height:15px;border-radius:50%;background:rgba(13,148,136,.25);border:1px solid rgba(13,148,136,.45);display:inline-flex;align-items:center;justify-content:center;color:#5EEAD4;font-size:9px;flex-shrink:0}
+
+/* ── APP WRAPPER ── */
+#app{max-width:900px;margin:0 auto;padding:36px 20px 100px}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;background:var(--white);border-radius:var(--r-lg);border:1px solid var(--border);box-shadow:var(--sh-sm);position:sticky;top:14px;z-index:100;margin-bottom:28px}
+.tl{display:flex;align-items:center;gap:11px}
+.tl-logo{width:30px;height:30px;border-radius:var(--r-sm);background:linear-gradient(135deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;font-family:var(--mono);flex-shrink:0}
+.tl-name{font-size:14px;font-weight:600;color:var(--text)}
+.tl-sub{font-size:11px;color:var(--muted)}
+.tr{display:flex;align-items:center;gap:10px}
+.save-ind{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--green);transition:background .3s}
+.sdot.saving{background:var(--amber);animation:pdot .8s infinite}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:var(--r);border:none;cursor:pointer;font-size:13px;font-weight:500;font-family:var(--sans);transition:all .15s;white-space:nowrap;line-height:1}
+.btn-primary{background:var(--accent2);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.22)}
+.btn-primary:hover{background:#1d4ed8}
+.btn-teal{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(13,148,136,.22)}
+.btn-teal:hover{background:#0f766e}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--light);color:var(--text)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid rgba(220,38,38,.2)}
+.btn-danger:hover{background:rgba(220,38,38,.05)}
+.btn-sm{padding:5px 10px;font-size:12px}
+
+/* ── SECTION CARDS ── */
+.sc{background:var(--white);border-radius:var(--r-lg);border:1px solid var(--border);box-shadow:var(--sh-sm);margin-bottom:14px;overflow:hidden}
+.sc-hdr{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;cursor:pointer;user-select:none;transition:background .15s;border-left:3px solid transparent}
+.sc-hdr:hover{background:var(--light)}
+.sc.open .sc-hdr{border-bottom:1px solid var(--border)}
+.sc[data-s="1"] .sc-hdr{border-left-color:#2563EB}
+.sc[data-s="2"] .sc-hdr{border-left-color:#0891B2}
+.sc[data-s="3"] .sc-hdr{border-left-color:#0D9488}
+.sc[data-s="4"] .sc-hdr{border-left-color:#7C3AED}
+.sc[data-s="5"] .sc-hdr{border-left-color:#059669}
+.sc[data-s="6"] .sc-hdr{border-left-color:#D97706}
+.sc-hdr-l{display:flex;align-items:center;gap:0}
+.sc-num{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);margin-right:12px;min-width:22px}
+.sc-title{font-size:13.5px;font-weight:600;color:var(--text)}
+.sc-desc{font-size:11.5px;color:var(--muted);margin-top:1px}
+.sc-chev{color:var(--muted);font-size:11px;transition:transform .2s;flex-shrink:0}
+.sc.open .sc-chev{transform:rotate(180deg)}
+.sc-body{display:none;padding:22px 18px}
+.sc.open .sc-body{display:block}
+
+/* ── FORM FIELDS ── */
+.fg{display:grid;gap:14px}
+.fg2{grid-template-columns:1fr 1fr}
+.fg3{grid-template-columns:1fr 1fr 1fr}
+.fg4{grid-template-columns:1fr 1fr 1fr 1fr}
+@media(max-width:640px){.fg2,.fg3,.fg4{grid-template-columns:1fr}}
+.f{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:11px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.07em}
+.fi,.fsel,.fta{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:var(--r);font-size:14px;color:var(--text);background:var(--white);font-family:var(--sans);outline:none;transition:border-color .15s,box-shadow .15s}
+.fi:focus,.fsel:focus,.fta:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.fi.di{font-family:var(--mono);font-size:13px;background:#FAFBFF}
+.fta{resize:vertical;min-height:96px;line-height:1.65}
+.fta.tall{min-height:136px}
+
+/* ── SUBHEADINGS ── */
+.sh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);padding-bottom:9px;border-bottom:1px solid var(--border);margin-bottom:14px;margin-top:22px}
+.sh:first-child,.sh.first{margin-top:0}
+
+/* ── DYNAMIC TABLES ── */
+.dt{width:100%;border-collapse:collapse;font-size:13px}
+.dt th{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:8px 9px;text-align:left;background:var(--light);border:1px solid var(--border)}
+.dt td{padding:3px;border:1px solid var(--border);vertical-align:middle}
+.ci{width:100%;padding:7px 8px;border:none;background:transparent;font-size:13px;color:var(--text);font-family:var(--sans);outline:none}
+.ci.m{font-family:var(--mono)}
+.ci:focus{background:rgba(37,99,235,.04)}
+.ac{width:38px;text-align:center}
+.rr{background:none;border:none;cursor:pointer;color:var(--muted);font-size:18px;padding:3px 7px;border-radius:var(--r-sm);transition:color .15s,background .15s;line-height:1;font-weight:300}
+.rr:hover{color:var(--red);background:rgba(220,38,38,.07)}
+
+/* ── EXAM GRID ── */
+.eg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+@media(max-width:500px){.eg{grid-template-columns:1fr 1fr}}
+.ei{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--light);cursor:pointer;transition:all .15s}
+.ei:hover{background:#EEF2FF;border-color:#C7D2FE}
+.ei:focus{outline:2px solid var(--accent2);outline-offset:2px}
+.ei-lbl{font-size:13px;font-weight:500;color:var(--text)}
+.eb{margin-left:auto;font-size:11px;font-family:var(--mono);font-weight:700;padding:2px 7px;border-radius:4px}
+.eb.no{background:#DCFCE7;color:#15803D}
+.eb.yes{background:#FEE2E2;color:#B91C1C}
+
+/* ── CONSULTANT BLOCK ── */
+.cb{border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;background:#FAFBFF}
+.cb-top{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+
+/* ── BOTTOM ACTIONS ── */
+.bact{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:center;gap:12px;z-index:200;box-shadow:0 -4px 20px rgba(0,0,0,.06)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(14px);background:var(--navy);color:#fff;padding:9px 20px;border-radius:20px;font-size:13px;opacity:0;transition:all .3s;pointer-events:none;z-index:300;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── SCROLLABLE WRAPPER FOR DYNAMIC TABLES ── */
+.dt-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* ── TABLET ≤768px: 4-col date grid → 2-col ── */
+@media(max-width:768px){
+  .fg4{grid-template-columns:1fr 1fr}
+}
+
+/* ── MOBILE ≤640px ── */
+@media(max-width:640px){
+  .topbar{top:8px}
+  .tl-sub{display:none}
+  #app{padding-left:12px;padding-right:12px}
+  .sc-body{padding:18px 14px}
+}
+
+/* ── SMALL MOBILE ≤480px ── */
+@media(max-width:480px){
+  #hero{padding:40px 16px}
+  .hero-sub{font-size:15px;margin-bottom:36px}
+  .hero-trust{gap:14px;margin-top:36px}
+  #app{padding-top:20px;padding-bottom:120px}
+  .topbar{padding:10px 12px}
+  .bact{flex-direction:column;gap:8px;padding:10px 16px}
+  .bact .btn{width:100%;justify-content:center}
+  .toast{bottom:130px;max-width:calc(100vw - 32px);white-space:normal;text-align:center}
+  .sc-hdr{padding:12px 14px}
+}
+
+/* ── TINY ≤360px ── */
+@media(max-width:360px){
+  .hero-eyebrow{font-size:9.5px;letter-spacing:.08em;padding:5px 12px}
+  .hero-cta{padding:12px 22px;font-size:15px}
+  .sc-title{font-size:12.5px}
+  .sc-desc{font-size:10.5px}
+  .fg4{grid-template-columns:1fr}
+}
+
+/* ── PRINT ── */
+#print-area{display:none}
+@media print{
+  #hero,#app,.bact,.toast{display:none!important}
+  #print-area{display:block!important;font-family:Times New Roman,Times,serif;font-size:11pt;color:#000;padding:0;margin:0}
+  .ph{text-align:center;border-bottom:2px solid #000;padding-bottom:12pt;margin-bottom:12pt}
+  .ph-dept{font-size:14pt;font-weight:bold;text-transform:uppercase}
+  .ph-title{font-size:13pt;font-weight:bold}
+  .pt{width:100%;border-collapse:collapse;font-size:10.5pt;margin-bottom:12pt}
+  .pt td{padding:4pt 7pt;border:1px solid #aaa}
+  .pt .pk{font-weight:bold;width:25%;background:#f5f5f5}
+  .ps{margin-bottom:10pt}
+  .ps-title{font-size:11pt;font-weight:bold;text-transform:uppercase;border-bottom:1.5pt solid #000;padding-bottom:3pt;margin-bottom:6pt}
+  .pm{width:100%;border-collapse:collapse;margin-bottom:7pt;font-size:10pt}
+  .pm th,.pm td{border:1pt solid #000;padding:3pt 6pt;text-align:left}
+  .pm th{font-weight:bold;background:#f0f0f0}
+  .pf{margin-top:20pt;border-top:1pt solid #aaa;padding-top:8pt}
+  .psig{margin-top:38pt}
+  .pemg{border:1pt solid #000;padding:8pt;margin-top:8pt}
+  .pemg-t{font-weight:bold}
+  @page{margin:1.5cm 2cm}
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section id="hero">
+  <span class="hero-eyebrow"><span class="hero-dot"></span>Open Source &nbsp;·&nbsp; No Data Leaves Your Browser</span>
+  <h1 class="hero-title">Open Source Medical<strong>Discharge Summary Generator</strong></h1>
+  <p class="hero-sub">Streamlined, secure, and instant clinical documentation. Free forever. No patient data ever leaves your browser.</p>
+  <button class="hero-cta" onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v13a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+    Build Summary Now
+  </button>
+  <div class="hero-trust">
+    <span class="hero-trust-item"><span class="trust-check">✓</span>100% client-side</span>
+    <span class="hero-trust-item"><span class="trust-check">✓</span>Auto-saves locally</span>
+    <span class="hero-trust-item"><span class="trust-check">✓</span>Print-ready output</span>
+    <span class="hero-trust-item"><span class="trust-check">✓</span>No login required</span>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app">
+
+  <div class="topbar">
+    <div class="tl">
+      <div class="tl-logo">Rx</div>
+      <div><div class="tl-name">Discharge Summary</div><div class="tl-sub">All data stored locally in your browser</div></div>
+    </div>
+    <div class="tr">
+      <span class="save-ind"><span class="sdot" id="sdot"></span><span id="stxt">Saved</span></span>
+      <button class="btn btn-ghost btn-sm" onclick="clearAll()">Clear All</button>
+    </div>
+  </div>
+
+  <!-- S1: Patient -->
+  <div class="sc open" data-s="1">
+    <div class="sc-hdr" onclick="toggleSection(this)">
+      <div class="sc-hdr-l"><span class="sc-num">01</span><div><div class="sc-title">Patient &amp; Admission Logistics</div><div class="sc-desc">Identification, dates, insurance</div></div></div>
+      <span class="sc-chev">▼</span>
+    </div>
+    <div class="sc-body">
+      <div class="fg fg3">
+        <div class="f"><label class="fl">Patient Name</label><input class="fi" id="f-name" placeholder="Full name" oninput="save()"></div>
+        <div class="f"><label class="fl">Age</label><input class="fi di" id="f-age" placeholder="e.g. 31 Yrs" oninput="save()"></div>
+        <div class="f"><label class="fl">Sex</label><select class="fsel" id="f-sex" onchange="save()"><option>Male</option><option>Female</option><option>Other</option></select></div>
+      </div>
+      <div class="fg fg2" style="margin-top:14px">
+        <div class="f"><label class="fl">Hospital No. (MRN)</label><input class="fi di" id="f-hospitalNo" placeholder="e.g. MH017893704" oninput="save()"></div>
+        <div class="f"><label class="fl">IP No.</label><input class="fi di" id="f-ipNo" placeholder="e.g. I00000761851" oninput="save()"></div>
+      </div>
+      <div class="fg fg4" style="margin-top:14px">
+        <div class="f"><label class="fl">Admission Date</label><input class="fi di" type="date" id="f-admDate" oninput="save()"></div>
+        <div class="f"><label class="fl">Admission Time</label><input class="fi di" type="time" id="f-admTime" oninput="save()"></div>
+        <div class="f"><label class="fl">Discharge Date</label><input class="fi di" type="date" id="f-disDate" oninput="save()"></div>
+        <div class="f"><label class="fl">Discharge Time</label><input class="fi di" type="time" id="f-disTime" oninput="save()"></div>
+      </div>
+      <div class="fg fg2" style="margin-top:14px">
+        <div class="f"><label class="fl">Ward / Bed</label><input class="fi di" id="f-ward" placeholder="e.g. 07 A MHB/705A" oninput="save()"></div>
+        <div class="f"><label class="fl">Payor / Insurance</label><input class="fi" id="f-payor" placeholder="e.g. Medi Assist India Pvt Ltd" oninput="save()"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S2: Clinical Team -->
+  <div class="sc" data-s="2">
+    <div class="sc-hdr" onclick="toggleSection(this)">
+      <div class="sc-hdr-l"><span class="sc-num">02</span><div><div class="sc-title">Clinical Team</div><div class="sc-desc">Department, treating clinicians</div></div></div>
+      <span class="sc-chev">▼</span>
+    </div>
+    <div class="sc-body">
+      <div class="fg fg2">
+        <div class="f"><label class="fl">Department</label><input class="fi" id="f-dept" placeholder="e.g. Oncology Surgical" oninput="save()"></div>
+        <div class="f"><label class="fl">Admitted Under</label><input class="fi" id="f-consultant" placeholder="e.g. Dr Devesh S Ballal" oninput="save()"></div>
+      </div>
+      <div class="f" style="margin-top:14px"><label class="fl">Treating Clinicians (one per line)</label><textarea class="fta" id="f-clinicians" placeholder="Dr. Devesh S Ballal&#10;Dr. Satish Nair (ENT)&#10;Dr. Reddi Prasad Yadavalli (Interventional Radiology)" oninput="save()"></textarea></div>
+    </div>
+  </div>
+
+  <!-- S3: Diagnosis -->
+  <div class="sc" data-s="3">
+    <div class="sc-hdr" onclick="toggleSection(this)">
+      <div class="sc-hdr-l"><span class="sc-num">03</span><div><div class="sc-title">Clinical Diagnosis &amp; Biomarkers</div><div class="sc-desc">Primary diagnosis, tumor markers, HPR</div></div></div>
+      <span class="sc-chev">▼</span>
+    </div>
+    <div class="sc-body">
+      <div class="f"><label class="fl">Primary Diagnosis</label><textarea class="fta tall" id="f-diagnosis" placeholder="e.g. Primary Retroperitoneal Nonseminomatous Germ Cell Tumor with IVC Thrombosis" oninput="save()"></textarea></div>
+      <div class="sh">Tumor Markers / Lab Biomarkers</div>
+      <div class="dt-wrap"><table class="dt"><thead><tr><th>Marker</th><th>Baseline Value</th><th>Current Value</th><th>Units</th><th></th></tr></thead><tbody id="mtbody"></tbody></table></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:9px" onclick="addMarker()">+ Add Marker</button>
+      <div class="f" style="margin-top:20px"><label class="fl">Chief Complaints</label><textarea class="fta" id="f-complaints" placeholder="Describe chief complaints..." oninput="save()"></textarea></div>
+      <div class="f" style="margin-top:14px"><label class="fl">Histopathology Report (HPR) / Impressions</label><textarea class="fta tall" id="f-hpr" placeholder="1. Paracaval node: 4 reactive lymph nodes (0/4)&#10;2. Inter aortocaval node: One node with Metastatic teratoma component..." oninput="save()"></textarea></div>
+    </div>
+  </div>
+
+  <!-- S4: Interventions -->
+  <div class="sc" data-s="4">
+    <div class="sc-hdr" onclick="toggleSection(this)">
+      <div class="sc-hdr-l"><span class="sc-num">04</span><div><div class="sc-title">Interventions &amp; Procedures</div><div class="sc-desc">Prior history, chemotherapy, surgical procedures</div></div></div>
+      <span class="sc-chev">▼</span>
+    </div>
+    <div class="sc-body">
+      <div class="f"><label class="fl">Prior History / Chemotherapy Details</label><textarea class="fta" id="f-priorHistory" placeholder="e.g. Post 4# BEP Chemotherapy — 2x BEP + 2x EP, last dose 22/04/2026" oninput="save()"></textarea></div>
+      <div class="sh">Surgical / Interventional Procedures</div>
+      <div class="dt-wrap"><table class="dt"><thead><tr><th>Procedure Description</th><th style="width:160px">Date</th><th></th></tr></thead><tbody id="ptbody"></tbody></table></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:9px" onclick="addProc()">+ Add Procedure</button>
+      <div class="f" style="margin-top:20px"><label class="fl">History of Current Illness</label><textarea class="fta tall" id="f-hci" placeholder="Detailed history of current illness..." oninput="save()"></textarea></div>
+    </div>
+  </div>
+
+  <!-- S5: Hospital Course -->
+  <div class="sc" data-s="5">
+    <div class="sc-hdr" onclick="toggleSection(this)">
+      <div class="sc-hdr-l"><span class="sc-num">05</span><div><div class="sc-title">Hospital Course &amp; Physical Exam</div><div class="sc-desc">Physical findings, treatment narrative, discharge condition</div></div></div>
+      <span class="sc-chev">▼</span>
+    </div>
+    <div class="sc-body">
+      <div class="sh first">General Physical Examination</div>
+      <div class="eg" id="examgrid"></div>
+      <div class="f" style="margin-top:20px"><label class="fl">Course of Treatment in Hospital</label><textarea class="fta tall" id="f-course" placeholder="Describe the hospital course, procedures performed, recovery, diet progression, vitals..." oninput="save()"></textarea></div>
+      <div class="f" style="margin-top:14px"><label class="fl">Condition at Discharge</label>
+        <select class="fsel" id="f-condition" onchange="save()">
+          <option>STABLE</option><option>IMPROVED</option><option>CRITICAL</option><option>GUARDED</option><option>FAIR</option><option>POOR</option><option>DECEASED</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- S6: Discharge Advice -->
+  <div class="sc" data-s="6">
+    <div class="sc-hdr" onclick="toggleSection(this)">
+      <div class="sc-hdr-l"><span class="sc-num">06</span><div><div class="sc-title">Discharge Advice &amp; Follow-Up</div><div class="sc-desc">Medications, specialist advice, emergency contacts</div></div></div>
+      <span class="sc-chev">▼</span>
+    </div>
+    <div class="sc-body">
+      <div class="sh first">Medications on Discharge</div>
+      <div class="dt-wrap"><table class="dt"><thead><tr><th>Drug Name</th><th style="width:130px">Dosage</th><th style="width:100px">Frequency</th><th style="width:110px">Duration</th><th></th></tr></thead><tbody id="medtbody"></tbody></table></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:9px" onclick="addMed()">+ Add Medication</button>
+      <div class="sh">Specialist Follow-Up Instructions</div>
+      <div id="clist"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="addConsultant()">+ Add Consultant</button>
+      <div class="fg fg2" style="margin-top:20px">
+        <div class="f"><label class="fl">Appointment Contact No.</label><input class="fi di" id="f-apptNo" placeholder="e.g. 080-2502-4667" oninput="save()"></div>
+        <div class="f"><label class="fl">Emergency Contact No.</label><input class="fi di" id="f-emergNo" placeholder="e.g. 9632351817" oninput="save()"></div>
+      </div>
+      <div class="f" style="margin-top:14px"><label class="fl">Red-Flag Warning Signs (Seek Medical Help If...)</label><textarea class="fta" id="f-redflags" placeholder="The initial symptoms get aggravated&#10;Any new symptoms (like breathlessness, bleeding) is causing concern&#10;Medications cause allergic reactions (rashes, itching, wheezing, swelling)" oninput="save()"></textarea></div>
+      <div class="f" style="margin-top:14px"><label class="fl">Signing Clinician Name</label><input class="fi" id="f-signDoctor" placeholder="e.g. Dr. Devesh S Ballal" oninput="save()"></div>
+      <div class="f" style="margin-top:14px"><label class="fl">Signing Clinician Designation / Department</label><input class="fi" id="f-signDept" placeholder="e.g. Department of Oncology Surgical" oninput="save()"></div>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<!-- Bottom bar -->
+<div class="bact">
+  <button class="btn btn-teal" style="font-size:14px;padding:11px 24px" onclick="generateDoc()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v13a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="12" y1="13" x2="12" y2="19"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
+    Download / Print Summary
+  </button>
+  <button class="btn btn-danger" onclick="clearAll()">Clear All Data</button>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="print-area"></div>
+
+<script>
+const KEY='ds_v1';
+const EXAM_ITEMS=['Pallor','Icterus','Edema','Clubbing','Cyanosis','Lymphadenopathy'];
+
+let S={
+  exam:Object.fromEntries(EXAM_ITEMS.map(k=>[k.toLowerCase(),'NO'])),
+  markers:[
+    {name:'AFP',baseline:'',current:'',units:'ng/mL'},
+    {name:'B-HCG',baseline:'',current:'',units:'mIU/mL'},
+    {name:'LDH',baseline:'',current:'',units:'U/L'}
+  ],
+  procs:[{name:'',date:''}],
+  meds:[{drug:'',dosage:'',frequency:'',duration:''}],
+  cons:[{name:'',instructions:''}]
+};
+
+const SFIELDS=['name','age','sex','hospitalNo','ipNo','admDate','admTime','disDate','disTime','ward','payor','dept','consultant','clinicians','diagnosis','complaints','hpr','priorHistory','hci','course','condition','apptNo','emergNo','redflags','signDoctor','signDept'];
+
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function v(id){const el=document.getElementById('f-'+id);return el?el.value:''}
+function fmtD(d){if(!d)return'';try{const x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric'})}catch{return d}}
+
+/* ── PERSIST ── */
+function save(){
+  const d={};
+  SFIELDS.forEach(id=>{const el=document.getElementById('f-'+id);if(el)d[id]=el.value});
+  d.exam=S.exam;d.markers=S.markers;d.procs=S.procs;d.meds=S.meds;d.cons=S.cons;
+  localStorage.setItem(KEY,JSON.stringify(d));
+  const dot=document.getElementById('sdot'),txt=document.getElementById('stxt');
+  dot.className='sdot saving';txt.textContent='Saving…';
+  clearTimeout(window._st);
+  window._st=setTimeout(()=>{dot.className='sdot';txt.textContent='Saved'},700);
+}
+
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);if(!raw)return;
+    const d=JSON.parse(raw);
+    SFIELDS.forEach(id=>{const el=document.getElementById('f-'+id);if(el&&d[id]!==undefined)el.value=d[id]});
+    if(d.exam)S.exam=d.exam;
+    if(d.markers&&d.markers.length)S.markers=d.markers;
+    if(d.procs&&d.procs.length)S.procs=d.procs;
+    if(d.meds&&d.meds.length)S.meds=d.meds;
+    if(d.cons&&d.cons.length)S.cons=d.cons;
+  }catch(e){console.warn('Load error',e)}
+}
+
+function clearAll(){
+  if(!confirm('Clear all form data? This cannot be undone.'))return;
+  localStorage.removeItem(KEY);location.reload();
+}
+
+/* ── ACCORDION ── */
+function toggleSection(hdr){
+  var el=hdr;
+  while(el&&!el.classList.contains('sc'))el=el.parentElement;
+  if(el)el.classList.toggle('open');
+}
+
+/* ── EXAM ── */
+function renderExam(){
+  document.getElementById('examgrid').innerHTML=EXAM_ITEMS.map(item=>{
+    const k=item.toLowerCase(),val=S.exam[k]||'NO';
+    return`<div class="ei" tabindex="0" role="button" aria-label="${item}: ${val}" onclick="toggleExam('${k}')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleExam('${k}')">
+      <span class="ei-lbl">${item}</span>
+      <span class="eb ${val==='YES'?'yes':'no'}">${val}</span>
+    </div>`;
+  }).join('');
+}
+function toggleExam(k){S.exam[k]=S.exam[k]==='YES'?'NO':'YES';renderExam();save()}
+
+/* ── MARKERS ── */
+function renderMarkers(){
+  document.getElementById('mtbody').innerHTML=S.markers.map((m,i)=>`
+    <tr>
+      <td><input class="ci" value="${esc(m.name)}" placeholder="e.g. CEA" oninput="S.markers[${i}].name=this.value;save()"></td>
+      <td><input class="ci m" value="${esc(m.baseline)}" placeholder="Value" oninput="S.markers[${i}].baseline=this.value;save()"></td>
+      <td><input class="ci m" value="${esc(m.current)}" placeholder="Value" oninput="S.markers[${i}].current=this.value;save()"></td>
+      <td><input class="ci m" value="${esc(m.units)}" placeholder="Units" oninput="S.markers[${i}].units=this.value;save()"></td>
+      <td class="ac"><button class="rr" onclick="S.markers.splice(${i},1);renderMarkers();save()" title="Remove row">×</button></td>
+    </tr>`).join('');
+}
+function addMarker(){S.markers.push({name:'',baseline:'',current:'',units:''});renderMarkers()}
+
+/* ── PROCEDURES ── */
+function renderProcs(){
+  document.getElementById('ptbody').innerHTML=S.procs.map((p,i)=>`
+    <tr>
+      <td><input class="ci" value="${esc(p.name)}" placeholder="e.g. Open Full Template RPLND + IVC Filter Insertion" oninput="S.procs[${i}].name=this.value;save()"></td>
+      <td><input class="ci m" type="date" value="${esc(p.date)}" oninput="S.procs[${i}].date=this.value;save()"></td>
+      <td class="ac"><button class="rr" onclick="S.procs.splice(${i},1);renderProcs();save()" title="Remove row">×</button></td>
+    </tr>`).join('');
+}
+function addProc(){S.procs.push({name:'',date:''});renderProcs()}
+
+/* ── MEDS ── */
+function renderMeds(){
+  document.getElementById('medtbody').innerHTML=S.meds.map((m,i)=>`
+    <tr>
+      <td><input class="ci" value="${esc(m.drug)}" placeholder="Drug name" oninput="S.meds[${i}].drug=this.value;save()"></td>
+      <td><input class="ci m" value="${esc(m.dosage)}" placeholder="e.g. 5 MG" oninput="S.meds[${i}].dosage=this.value;save()"></td>
+      <td><input class="ci m" value="${esc(m.frequency)}" placeholder="e.g. 1-0-1" oninput="S.meds[${i}].frequency=this.value;save()"></td>
+      <td><input class="ci" value="${esc(m.duration)}" placeholder="e.g. 30 days" oninput="S.meds[${i}].duration=this.value;save()"></td>
+      <td class="ac"><button class="rr" onclick="S.meds.splice(${i},1);renderMeds();save()" title="Remove row">×</button></td>
+    </tr>`).join('');
+}
+function addMed(){S.meds.push({drug:'',dosage:'',frequency:'',duration:''});renderMeds()}
+
+/* ── CONSULTANTS ── */
+function renderCons(){
+  document.getElementById('clist').innerHTML=S.cons.map((c,i)=>`
+    <div class="cb">
+      <div class="cb-top">
+        <input class="fi" style="flex:1" value="${esc(c.name)}" placeholder="Consultant Name &amp; Specialty" oninput="S.cons[${i}].name=this.value;save()">
+        <button class="rr" style="font-size:20px" onclick="S.cons.splice(${i},1);renderCons();save()" title="Remove">×</button>
+      </div>
+      <textarea class="fta" style="min-height:78px" placeholder="Follow-up instructions from this consultant..." oninput="S.cons[${i}].instructions=this.value;save()">${esc(c.instructions)}</textarea>
+    </div>`).join('');
+}
+function addConsultant(){S.cons.push({name:'',instructions:''});renderCons()}
+
+/* ── TOAST ── */
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ── GENERATE DOC ── */
+function generateDoc(){
+  const dept=v('dept')||'MEDICAL';
+  const admStr=v('admDate')?fmtD(v('admDate'))+' '+(v('admTime')||''):'—';
+  const disStr=v('disDate')?fmtD(v('disDate'))+' '+(v('disTime')||''):'—';
+
+  const mRows=S.markers.filter(m=>m.name||m.baseline||m.current).map(m=>`
+    <tr><td>${esc(m.name)}</td><td style="text-align:right">${esc(m.baseline)} ${esc(m.units)}</td><td style="text-align:right">${esc(m.current)} ${esc(m.units)}</td></tr>`).join('');
+
+  const pList=S.procs.filter(p=>p.name).map(p=>`<li>${esc(p.name)}${p.date?' — '+fmtD(p.date):''}</li>`).join('');
+
+  const examStr=EXAM_ITEMS.map(k=>`<strong>${k}:</strong> ${S.exam[k.toLowerCase()]||'NO'}`).join(' &nbsp;|&nbsp; ');
+
+  const medRows=S.meds.filter(m=>m.drug).map(m=>`<tr><td>${esc(m.drug)}</td><td>${esc(m.dosage)}</td><td>${esc(m.frequency)}</td><td>${esc(m.duration)}</td></tr>`).join('');
+
+  const conBlocks=S.cons.filter(c=>c.name||c.instructions).map(c=>`
+    <p><strong>ADVICE FROM ${esc(c.name.toUpperCase())}</strong></p>
+    <p style="white-space:pre-line;margin:4pt 0">${esc(c.instructions)}</p>
+    <hr style="border:none;border-top:1px dashed #bbb;margin:6pt 0">`).join('');
+
+  const rf=v('redflags');const emg=v('emergNo');
+
+  document.getElementById('print-area').innerHTML=`
+  <div class="ph">
+    <div class="ph-dept">Department of ${esc(dept)}</div>
+    <div class="ph-title">Discharge Summary</div>
+  </div>
+  <table class="pt">
+    <tr><td class="pk">Name:</td><td>${esc(v('name')||'—')}</td><td class="pk">Hospital No:</td><td>${esc(v('hospitalNo')||'—')}</td></tr>
+    <tr><td class="pk">Age / Sex:</td><td>${esc(v('age')||'—')} / ${esc(v('sex')||'—')}</td><td class="pk">IP No:</td><td>${esc(v('ipNo')||'—')}</td></tr>
+    <tr><td class="pk">Admission Date:</td><td>${esc(admStr)}</td><td class="pk">Medical Discharge Date:</td><td>${esc(disStr)}</td></tr>
+    <tr><td class="pk">Admitted Under:</td><td>${esc(v('consultant')||'—')}</td><td class="pk">Department:</td><td>${esc(dept)}</td></tr>
+    <tr><td class="pk">Payor:</td><td>${esc(v('payor')||'—')}</td><td class="pk">Ward / Bed:</td><td>${esc(v('ward')||'—')}</td></tr>
+  </table>
+
+  <div class="ps"><div class="ps-title">Treating Clinicians</div><p style="white-space:pre-line">${esc(v('clinicians')||'—')}</p></div>
+
+  <div class="ps"><div class="ps-title">Diagnosis</div>
+    <p style="white-space:pre-line">${esc(v('diagnosis')||'—')}</p>
+    ${mRows?`<table class="pm" style="margin-top:6pt"><tr><th>Marker</th><th>Baseline</th><th>Current</th></tr>${mRows}</table>`:''}
+    ${v('priorHistory')?`<p style="margin-top:5pt;white-space:pre-line">${esc(v('priorHistory'))}</p>`:''}
+    ${pList?`<ul style="margin-top:5pt;padding-left:16pt">${pList}</ul>`:''}
+  </div>
+
+  ${v('complaints')?`<div class="ps"><div class="ps-title">Chief Complaints</div><p style="white-space:pre-line">${esc(v('complaints'))}</p></div>`:''}
+  ${v('hci')?`<div class="ps"><div class="ps-title">History of Current Illness</div><p style="white-space:pre-line">${esc(v('hci'))}</p></div>`:''}
+  ${v('hpr')?`<div class="ps"><div class="ps-title">HPR</div><p style="white-space:pre-line">${esc(v('hpr'))}</p></div>`:''}
+
+  <div class="ps"><div class="ps-title">General Physical Examination</div><p style="line-height:1.8">${examStr}</p></div>
+
+  <div class="ps"><div class="ps-title">Course of Treatment in Hospital</div><p style="white-space:pre-line">${esc(v('course')||'—')}</p></div>
+
+  <div class="ps"><div class="ps-title">Condition at Discharge</div><p><strong>${esc(v('condition')||'STABLE')}</strong></p></div>
+
+  <div class="ps"><div class="ps-title">Discharge Advice</div>
+    ${medRows?`<table class="pm"><tr><th>Drug</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr>${medRows}</table>`:''}
+    ${v('apptNo')?`<p style="margin-top:5pt">For appointment call: <strong>${esc(v('apptNo'))}</strong></p>`:''}
+  </div>
+
+  ${conBlocks?`<div class="ps"><div class="ps-title">Follow-Up Advice on Discharge</div>${conBlocks}</div>`:''}
+
+  ${(rf||emg)?`<div class="ps"><div class="pemg"><div class="pemg-t">Seek Medical Help If:</div>
+    ${rf?`<p style="white-space:pre-line;margin-top:5pt">${esc(rf)}</p>`:''}
+    ${emg?`<p style="margin-top:5pt">In case of emergency call: <strong>${esc(emg)}</strong></p>`:''}
+  </div></div>`:''}
+
+  <div class="pf"><div class="psig">
+    <p style="margin-bottom:28pt;font-size:9pt;color:#888">[ Authorized clinician signature ]</p>
+    <p><strong>${esc(v('signDoctor')||'_________________________')}</strong></p>
+    <p>${esc(v('signDept')||dept)}</p>
+    <p style="font-size:8.5pt;color:#777;margin-top:4pt">This document is digitally generated. Clinician verification required before release.</p>
+  </div></div>`;
+
+  toast('Preparing summary — print dialog will open…');
+  setTimeout(()=>window.print(),300);
+}
+
+/* ── INIT ── */
+document.addEventListener('DOMContentLoaded',()=>{
+  load();
+  renderExam();renderMarkers();renderProcs();renderMeds();renderCons();
+});
+</script>
+</body>
+</html>
