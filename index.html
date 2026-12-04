@@ -203,18 +203,18 @@ body{font-family:var(--sans);background:var(--ground);color:var(--text);line-hei
 
 <!-- HERO -->
 <section id="hero">
-  <span class="hero-eyebrow"><span class="hero-dot"></span>Open Source &nbsp;·&nbsp; No Data Leaves Your Browser</span>
-  <h1 class="hero-title">Open Source Medical<strong>Discharge Summary Generator</strong></h1>
-  <p class="hero-sub">Streamlined, secure, and instant clinical documentation. Free forever. No patient data ever leaves your browser.</p>
+  <span class="hero-eyebrow"><span class="hero-dot"></span>Offline-Ready &nbsp;·&nbsp; Local Browser Storage</span>
+  <h1 class="hero-title">Medical<strong>Discharge Summary Generator</strong></h1>
+  <p class="hero-sub">Write, format, and print hospital discharge summaries directly in your browser. Patient data stays on your device.</p>
   <button class="hero-cta" onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v13a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
-    Build Summary Now
+    Start Writing Summary
   </button>
   <div class="hero-trust">
-    <span class="hero-trust-item"><span class="trust-check">✓</span>100% client-side</span>
+    <span class="hero-trust-item"><span class="trust-check">✓</span>Runs in browser</span>
     <span class="hero-trust-item"><span class="trust-check">✓</span>Auto-saves locally</span>
-    <span class="hero-trust-item"><span class="trust-check">✓</span>Print-ready output</span>
-    <span class="hero-trust-item"><span class="trust-check">✓</span>No login required</span>
+    <span class="hero-trust-item"><span class="trust-check">✓</span>Print &amp; PDF ready</span>
+    <span class="hero-trust-item"><span class="trust-check">✓</span>No account needed</span>
   </div>
 </section>
 
@@ -224,10 +224,14 @@ body{font-family:var(--sans);background:var(--ground);color:var(--text);line-hei
   <div class="topbar">
     <div class="tl">
       <div class="tl-logo">Rx</div>
-      <div><div class="tl-name">Discharge Summary</div><div class="tl-sub">All data stored locally in your browser</div></div>
+      <div><div class="tl-name">Discharge Summary</div><div class="tl-sub">Saved locally in this browser</div></div>
     </div>
     <div class="tr">
       <span class="save-ind"><span class="sdot" id="sdot"></span><span id="stxt">Saved</span></span>
+      <button class="btn btn-ghost btn-sm" onclick="toggleAllSections()" id="toggle-all-btn">Expand All</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportJson()">Export</button>
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('import-file').click()">Import</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJson(event)">
       <button class="btn btn-ghost btn-sm" onclick="clearAll()">Clear All</button>
     </div>
   </div>
@@ -235,10 +239,11 @@ body{font-family:var(--sans);background:var(--ground);color:var(--text);line-hei
   <!-- S1: Patient -->
   <div class="sc open" data-s="1">
     <div class="sc-hdr" onclick="toggleSection(this)">
-      <div class="sc-hdr-l"><span class="sc-num">01</span><div><div class="sc-title">Patient &amp; Admission Logistics</div><div class="sc-desc">Identification, dates, insurance</div></div></div>
+      <div class="sc-hdr-l"><span class="sc-num">01</span><div><div class="sc-title">Patient &amp; Admission Logistics</div><div class="sc-desc">Hospital name, identification, dates, insurance</div></div></div>
       <span class="sc-chev">▼</span>
     </div>
     <div class="sc-body">
+      <div class="f" style="margin-bottom:14px"><label class="fl">Hospital / Clinic Name (Optional Header)</label><input class="fi" id="f-hospitalName" placeholder="e.g. City Care Multispecialty Hospital" oninput="save()"></div>
       <div class="fg fg3">
         <div class="f"><label class="fl">Patient Name</label><input class="fi" id="f-name" placeholder="Full name" oninput="save()"></div>
         <div class="f"><label class="fl">Age</label><input class="fi di" id="f-age" placeholder="e.g. 31 Yrs" oninput="save()"></div>
@@ -342,7 +347,7 @@ body{font-family:var(--sans);background:var(--ground);color:var(--text);line-hei
         <div class="f"><label class="fl">Appointment Contact No.</label><input class="fi di" id="f-apptNo" placeholder="e.g. 080-2502-4667" oninput="save()"></div>
         <div class="f"><label class="fl">Emergency Contact No.</label><input class="fi di" id="f-emergNo" placeholder="e.g. 9632351817" oninput="save()"></div>
       </div>
-      <div class="f" style="margin-top:14px"><label class="fl">Red-Flag Warning Signs (Seek Medical Help If...)</label><textarea class="fta" id="f-redflags" placeholder="The initial symptoms get aggravated&#10;Any new symptoms (like breathlessness, bleeding) is causing concern&#10;Medications cause allergic reactions (rashes, itching, wheezing, swelling)" oninput="save()"></textarea></div>
+      <div class="f" style="margin-top:14px"><label class="fl">Red-Flag Warning Signs (Seek Medical Help If...)</label><textarea class="fta" id="f-redflags" placeholder="The initial symptoms get aggravated&#10;Any new symptoms (such as breathlessness or bleeding) cause concern&#10;Medications cause allergic reactions (rashes, itching, wheezing, swelling)" oninput="save()"></textarea></div>
       <div class="f" style="margin-top:14px"><label class="fl">Signing Clinician Name</label><input class="fi" id="f-signDoctor" placeholder="e.g. Dr. Devesh S Ballal" oninput="save()"></div>
       <div class="f" style="margin-top:14px"><label class="fl">Signing Clinician Designation / Department</label><input class="fi" id="f-signDept" placeholder="e.g. Department of Oncology Surgical" oninput="save()"></div>
     </div>
@@ -378,7 +383,7 @@ let S={
   cons:[{name:'',instructions:''}]
 };
 
-const SFIELDS=['name','age','sex','hospitalNo','ipNo','admDate','admTime','disDate','disTime','ward','payor','dept','consultant','clinicians','diagnosis','complaints','hpr','priorHistory','hci','course','condition','apptNo','emergNo','redflags','signDoctor','signDept'];
+const SFIELDS=['hospitalName','name','age','sex','hospitalNo','ipNo','admDate','admTime','disDate','disTime','ward','payor','dept','consultant','clinicians','diagnosis','complaints','hpr','priorHistory','hci','course','condition','apptNo','emergNo','redflags','signDoctor','signDept'];
 
 function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function v(id){const el=document.getElementById('f-'+id);return el?el.value:''}
@@ -419,6 +424,42 @@ function toggleSection(hdr){
   var el=hdr;
   while(el&&!el.classList.contains('sc'))el=el.parentElement;
   if(el)el.classList.toggle('open');
+}
+
+function toggleAllSections(){
+  const sections=Array.from(document.querySelectorAll('.sc'));
+  const anyClosed=sections.some(s=>!s.classList.contains('open'));
+  sections.forEach(s=>s.classList.toggle('open',anyClosed));
+  const btn=document.getElementById('toggle-all-btn');
+  if(btn)btn.textContent=anyClosed?'Collapse All':'Expand All';
+}
+
+function exportJson(){
+  save();
+  const raw=localStorage.getItem(KEY)||'{}';
+  const blob=new Blob([raw],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=(v('name')?v('name').trim().toLowerCase().replace(/\s+/g,'-'):'discharge-summary')+'.json';
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  toast('Summary exported as JSON');
+}
+
+function importJson(ev){
+  const file=ev.target.files&&ev.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const parsed=JSON.parse(String(reader.result||'{}'));
+      localStorage.setItem(KEY,JSON.stringify(parsed));
+      load();renderExam();renderMarkers();renderProcs();renderMeds();renderCons();
+      toast('Summary imported');
+    }catch{toast('Invalid JSON file')}
+  };
+  reader.readAsText(file);
+  ev.target.value='';
 }
 
 /* ── EXAM ── */
@@ -511,8 +552,10 @@ function generateDoc(){
 
   const rf=v('redflags');const emg=v('emergNo');
 
+  const hospName=v('hospitalName');
   document.getElementById('print-area').innerHTML=`
   <div class="ph">
+    ${hospName?`<div style="font-size:15pt;font-weight:bold;margin-bottom:3pt">${esc(hospName)}</div>`:''}
     <div class="ph-dept">Department of ${esc(dept)}</div>
     <div class="ph-title">Discharge Summary</div>
   </div>
@@ -559,7 +602,7 @@ function generateDoc(){
     <p style="margin-bottom:28pt;font-size:9pt;color:#888">[ Authorized clinician signature ]</p>
     <p><strong>${esc(v('signDoctor')||'_________________________')}</strong></p>
     <p>${esc(v('signDept')||dept)}</p>
-    <p style="font-size:8.5pt;color:#777;margin-top:4pt">This document is digitally generated. Clinician verification required before release.</p>
+    <p style="font-size:8.5pt;color:#777;margin-top:4pt">Generated locally. Requires clinician verification before release.</p>
   </div></div>`;
 
   toast('Preparing summary — print dialog will open…');
