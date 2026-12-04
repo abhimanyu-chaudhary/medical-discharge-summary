@@ -32,16 +32,24 @@ body{font-family:var(--sans);background:var(--ground);color:var(--text);line-hei
 .hero-title strong{font-weight:700;color:#A5F3FC;display:block}
 .hero-sub{font-size:16px;color:rgba(255,255,255,.5);text-align:center;max-width:480px;line-height:1.8;margin-bottom:48px;position:relative;z-index:1}
 
-.hero-cta{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;padding:15px 36px;border-radius:var(--r);border:none;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s;box-shadow:0 4px 20px rgba(13,148,136,.35);position:relative;z-index:1;letter-spacing:-.01em}
+.hero-cta-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;position:relative;z-index:1}
+.hero-cta{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;padding:15px 36px;border-radius:var(--r);border:none;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s;box-shadow:0 4px 20px rgba(13,148,136,.35);letter-spacing:-.01em;text-decoration:none}
 .hero-cta:hover{background:#0f766e;transform:translateY(-2px);box-shadow:0 8px 28px rgba(13,148,136,.48)}
-.hero-cta svg{width:18px;height:18px;flex-shrink:0}
+.hero-cta-sec{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-weight:500;padding:14px 24px;border-radius:var(--r);border:1px solid rgba(255,255,255,.22);text-decoration:none;transition:background .2s,border-color .2s,transform .2s}
+.hero-cta-sec:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);transform:translateY(-2px)}
+.hero-cta svg,.hero-cta-sec svg{width:18px;height:18px;flex-shrink:0}
 
 .hero-trust{display:flex;gap:28px;margin-top:60px;flex-wrap:wrap;justify-content:center;position:relative;z-index:1}
 .hero-trust-item{display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.38);font-size:12.5px}
 .trust-check{width:15px;height:15px;border-radius:50%;background:rgba(13,148,136,.25);border:1px solid rgba(13,148,136,.45);display:inline-flex;align-items:center;justify-content:center;color:#5EEAD4;font-size:9px;flex-shrink:0}
 
 /* ── APP WRAPPER ── */
-#app{max-width:900px;margin:0 auto;padding:36px 20px 100px}
+#app{max-width:900px;margin:0 auto;padding:36px 20px 128px}
+
+/* ── FOOTER ── */
+.site-footer{margin-top:56px;padding-top:24px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
+.site-footer a{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.site-footer a:hover{color:var(--accent)}
 
 /* ── TOPBAR ── */
 .topbar{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;background:var(--white);border-radius:var(--r-lg);border:1px solid var(--border);box-shadow:var(--sh-sm);position:sticky;top:14px;z-index:100;margin-bottom:28px}
@@ -178,7 +186,7 @@ body{font-family:var(--sans);background:var(--ground);color:var(--text);line-hei
 /* ── PRINT ── */
 #print-area{display:none}
 @media print{
-  #hero,#app,.bact,.toast{display:none!important}
+  #hero,#app,.bact,.toast,.site-footer{display:none!important}
   #print-area{display:block!important;font-family:Times New Roman,Times,serif;font-size:11pt;color:#000;padding:0;margin:0}
   .ph{text-align:center;border-bottom:2px solid #000;padding-bottom:12pt;margin-bottom:12pt}
   .ph-dept{font-size:14pt;font-weight:bold;text-transform:uppercase}
@@ -206,10 +214,16 @@ body{font-family:var(--sans);background:var(--ground);color:var(--text);line-hei
   <span class="hero-eyebrow"><span class="hero-dot"></span>Offline-Ready &nbsp;·&nbsp; Local Browser Storage</span>
   <h1 class="hero-title">Medical<strong>Discharge Summary Generator</strong></h1>
   <p class="hero-sub">Write, format, and print hospital discharge summaries directly in your browser. Patient data stays on your device.</p>
-  <button class="hero-cta" onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v13a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
-    Start Writing Summary
-  </button>
+  <div class="hero-cta-row">
+    <button class="hero-cta" onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v13a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+      Start Writing Summary
+    </button>
+    <a class="hero-cta-sec" href="https://github.com/abhimanyu-chaudhary/medical-discharge-summary" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+      View on GitHub
+    </a>
+  </div>
   <div class="hero-trust">
     <span class="hero-trust-item"><span class="trust-check">✓</span>Runs in browser</span>
     <span class="hero-trust-item"><span class="trust-check">✓</span>Auto-saves locally</span>
@@ -352,6 +366,11 @@ body{font-family:var(--sans);background:var(--ground);color:var(--text);line-hei
       <div class="f" style="margin-top:14px"><label class="fl">Signing Clinician Designation / Department</label><input class="fi" id="f-signDept" placeholder="e.g. Department of Oncology Surgical" oninput="save()"></div>
     </div>
   </div>
+
+  <footer class="site-footer">
+    <span>Built by <a href="https://selfmadeabhimanyu.com/" target="_blank" rel="noopener noreferrer">Abhimanyu Chaudhary</a></span>
+    <a href="https://github.com/abhimanyu-chaudhary/medical-discharge-summary" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+  </footer>
 
 </div><!-- /#app -->
 
